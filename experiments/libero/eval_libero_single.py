@@ -596,85 +596,89 @@ def run_single_task(
     model_device: str,
 ) -> dict:
     env, task_description = get_libero_env(task, LIBERO_ENV_RESOLUTION, cfg.get("seed"))
-    visualize_future_video = bool(cfg.EVALUATION.get("visualize_future_video", False))
-    results = {
-        "successes": 0,
-        "failure_episodes": [],
-        "success_episodes": [],
-        "task_description": task_description,
-    }
-    if visualize_future_video:
-        results["episode_future_video_psnr"] = []
-        results["future_video_psnr_mean"] = None
-
-    for trial_idx in range(int(cfg.EVALUATION.num_trials)):
-        success, replay_images, predicted_future_video_clips, episode_mean_psnr = run_single_episode(
-            env=env,
-            initial_state=initial_states[trial_idx],
-            task_description=task_description,
-            model=model,
-            processor=processor,
-            cfg=cfg,
-            episode_idx=trial_idx,
-            action_horizon=action_horizon,
-            input_w=input_w,
-            input_h=input_h,
-            model_device=model_device,
-        )
-        if success:
-            results["successes"] += 1
-            results["success_episodes"].append(trial_idx)
-        else:
-            results["failure_episodes"].append(trial_idx)
+    # FASTWAM_CLOSE_ENV_PATCH: explicitly close LIBERO env before interpreter shutdown.
+    try:
+        visualize_future_video = bool(cfg.EVALUATION.get("visualize_future_video", False))
+        results = {
+            "successes": 0,
+            "failure_episodes": [],
+            "success_episodes": [],
+            "task_description": task_description,
+        }
         if visualize_future_video:
-            results["episode_future_video_psnr"].append(episode_mean_psnr)
+            results["episode_future_video_psnr"] = []
+            results["future_video_psnr_mean"] = None
 
-        save_rollout_video(
-            video_dir,
-            replay_images,
-            f"task{cfg.EVALUATION.task_id}_trial{trial_idx}",
-            success=success,
-            task_description=task_description,
-        )
-        if visualize_future_video:
-            if len(predicted_future_video_clips) == 0:
-                logging.warning(
-                    "No predicted future frames collected for task %s trial %s.",
-                    cfg.EVALUATION.task_id,
-                    trial_idx,
-                )
+        for trial_idx in range(int(cfg.EVALUATION.num_trials)):
+            success, replay_images, predicted_future_video_clips, episode_mean_psnr = run_single_episode(
+                env=env,
+                initial_state=initial_states[trial_idx],
+                task_description=task_description,
+                model=model,
+                processor=processor,
+                cfg=cfg,
+                episode_idx=trial_idx,
+                action_horizon=action_horizon,
+                input_w=input_w,
+                input_h=input_h,
+                model_device=model_device,
+            )
+            if success:
+                results["successes"] += 1
+                results["success_episodes"].append(trial_idx)
             else:
-                all_gt_frames = []
-                all_pred_frames = []
-                for clip in predicted_future_video_clips:
-                    all_gt_frames.extend(clip["gt_frames"])
-                    all_pred_frames.extend(clip["pred_frames"])
+                results["failure_episodes"].append(trial_idx)
+            if visualize_future_video:
+                results["episode_future_video_psnr"].append(episode_mean_psnr)
+
+            save_rollout_video(
+                video_dir,
+                replay_images,
+                f"task{cfg.EVALUATION.task_id}_trial{trial_idx}",
+                success=success,
+                task_description=task_description,
+            )
+            if visualize_future_video:
+                if len(predicted_future_video_clips) == 0:
+                    logging.warning(
+                        "No predicted future frames collected for task %s trial %s.",
+                        cfg.EVALUATION.task_id,
+                        trial_idx,
+                    )
+                else:
+                    all_gt_frames = []
+                    all_pred_frames = []
+                    for clip in predicted_future_video_clips:
+                        all_gt_frames.extend(clip["gt_frames"])
+                        all_pred_frames.extend(clip["pred_frames"])
+                        save_prediction_video(
+                            predicted_video_dir,
+                            clip["gt_frames"],
+                            clip["pred_frames"],
+                            f"task{cfg.EVALUATION.task_id}_trial{trial_idx}",
+                            clip["replan_idx"],
+                            success=success,
+                            task_description=task_description,
+                        )
                     save_prediction_video(
                         predicted_video_dir,
-                        clip["gt_frames"],
-                        clip["pred_frames"],
+                        all_gt_frames,
+                        all_pred_frames,
                         f"task{cfg.EVALUATION.task_id}_trial{trial_idx}",
-                        clip["replan_idx"],
+                        "all",
                         success=success,
                         task_description=task_description,
                     )
-                save_prediction_video(
-                    predicted_video_dir,
-                    all_gt_frames,
-                    all_pred_frames,
-                    f"task{cfg.EVALUATION.task_id}_trial{trial_idx}",
-                    "all",
-                    success=success,
-                    task_description=task_description,
-                )
 
-    if visualize_future_video:
-        valid_episode_psnr = [x for x in results["episode_future_video_psnr"] if x is not None]
-        if len(valid_episode_psnr) > 0:
-            results["future_video_psnr_mean"] = float(np.mean(valid_episode_psnr))
-    return results
+        if visualize_future_video:
+            valid_episode_psnr = [x for x in results["episode_future_video_psnr"] if x is not None]
+            if len(valid_episode_psnr) > 0:
+                results["future_video_psnr_mean"] = float(np.mean(valid_episode_psnr))
+        return results
 
 
+    finally:
+        env.close()
 @hydra.main(version_base="1.3", config_path="../../configs", config_name="sim_libero.yaml")
 def eval_single_process(cfg: DictConfig):
     start_time = time.time()

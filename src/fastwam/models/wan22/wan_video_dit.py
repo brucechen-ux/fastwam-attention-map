@@ -11,18 +11,100 @@ from fastwam.utils.logging_config import get_logger
 logger = get_logger(__name__)
 
     
-def flash_attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, num_heads: int, ctx_mask: Optional[torch.Tensor] = None, compatibility_mode=True):
-    if compatibility_mode:
-        q = rearrange(q, "b s (n d) -> b n s d", n=num_heads)
-        k = rearrange(k, "b s (n d) -> b n s d", n=num_heads)
-        v = rearrange(v, "b s (n d) -> b n s d", n=num_heads)
-        x = F.scaled_dot_product_attention(q, k, v, attn_mask=ctx_mask)
-        x = rearrange(x, "b n s d -> b s (n d)", n=num_heads)
-        return x
+
+def flash_attention(
+    q,
+    k,
+    v,
+    num_heads,
+    ctx_mask=None,
+    compatibility_mode=True,
+):
+    """
+    FASTWAM_ATTN_DUMP_PATCH
+
+    Normal mode:
+        use torch scaled_dot_product_attention.
+
+    Dump mode:
+        FASTWAM_DUMP_ATTN=1
+        save real attention weights:
+        softmax(QK^T / sqrt(d) + mask)
+    """
+    import os
+    import math
+    import torch
+    import torch.nn.functional as F
+    from einops import rearrange
+
+    global _FASTWAM_ATTN_COUNTER
+
+    try:
+        _FASTWAM_ATTN_COUNTER
+    except NameError:
+        _FASTWAM_ATTN_COUNTER = 0
+
+    dump_attn = os.environ.get("FASTWAM_DUMP_ATTN", "0") == "1"
+    dump_dir = os.environ.get("FASTWAM_ATTN_DIR", "outputs/attention_maps/raw")
+    dump_max = int(os.environ.get("FASTWAM_ATTN_MAX", "1"))
+    dump_stride = int(os.environ.get("FASTWAM_ATTN_STRIDE", "8"))
+
+    q = rearrange(q, "b s (n d) -> b n s d", n=num_heads)
+    k = rearrange(k, "b s (n d) -> b n s d", n=num_heads)
+    v = rearrange(v, "b s (n d) -> b n s d", n=num_heads)
+
+    if dump_attn and _FASTWAM_ATTN_COUNTER < dump_max:
+        os.makedirs(dump_dir, exist_ok=True)
+
+        scores = torch.matmul(q.float(), k.float().transpose(-2, -1))
+        scores = scores / math.sqrt(q.shape[-1])
+
+        if ctx_mask is not None:
+            mask = ctx_mask.to(device=scores.device)
+
+            while mask.ndim < scores.ndim:
+                mask = mask.unsqueeze(0)
+
+            if mask.dtype == torch.bool:
+                scores = scores.masked_fill(~mask, float("-inf"))
+            else:
+                scores = scores + mask
+
+        attn = torch.softmax(scores, dim=-1)
+
+        x = torch.matmul(attn.to(v.dtype), v)
+
+        attn0 = attn[0].detach().cpu()
+
+        payload = {
+            "shape_full": tuple(attn0.shape),
+            "stride": dump_stride,
+            "all_heads": attn0[:, ::dump_stride, ::dump_stride].to(torch.float16),
+            "head0": attn0[0, ::dump_stride, ::dump_stride].to(torch.float16),
+            "mean_heads": attn0.mean(dim=0)[::dump_stride, ::dump_stride].to(torch.float16),
+        }
+
+        save_path = os.path.join(
+            dump_dir,
+            f"attn_call_{_FASTWAM_ATTN_COUNTER:04d}.pt",
+        )
+        torch.save(payload, save_path)
+        print(
+            f"[FASTWAM_ATTN_DUMP] saved {save_path}, "
+            f"full_shape={payload['shape_full']}, stride={dump_stride}"
+        )
+
+        _FASTWAM_ATTN_COUNTER += 1
     else:
-        raise NotImplementedError("Only compatibility mode is implemented for flash attention. Please set compatibility_mode=True.")
+        x = F.scaled_dot_product_attention(
+            q,
+            k,
+            v,
+            attn_mask=ctx_mask,
+        )
 
-
+    x = rearrange(x, "b n s d -> b s (n d)", n=num_heads)
+    return x
 
 def modulate(x: torch.Tensor, shift: torch.Tensor, scale: torch.Tensor):
     return (x * (1 + scale) + shift)

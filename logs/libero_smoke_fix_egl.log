@@ -1,0 +1,56 @@
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+[2026-06-26 12:29:21,400][fastwam.models.wan22.helpers.loader][INFO] - Loading Wan2.2-TI2V-5B components...
+[2026-06-26 12:29:21,403][fastwam.models.wan22.helpers.loader][INFO] - Skipping pretrained video DiT load (`skip_dit_load_from_pretrain=True`); initializing video expert randomly and expecting checkpoint override.
+[2026-06-26 12:31:15,171][fastwam.models.wan22.helpers.loader][INFO] - Finished loading Wan2.2-TI2V-5B components in 113.77 seconds.
+[2026-06-26 12:31:15,173][fastwam.models.wan22.action_dit][INFO] - Skipping ActionDiT pretrained load (`skip_dit_load_from_pretrain=True`); initializing action expert randomly and expecting checkpoint override.
+[2026-06-26 12:31:23,324][fastwam.models.wan22.mot][INFO] - Initialized MoT with experts: ['video', 'action'], num_layers=30
+[2026-06-26 12:31:23,327][fastwam.models.wan22.mot][INFO] -   Expert 'video': num_params=5.00 B
+[2026-06-26 12:31:23,328][fastwam.models.wan22.mot][INFO] -   Expert 'action': num_params=1.02 B
+[2026-06-26 12:31:30,684][root][INFO] - Loaded checkpoint via model.load_checkpoint: ./checkpoints/fastwam_release/libero_uncond_2cam224.pt
+[2026-06-26 12:31:30,741][root][INFO] - Using dataset stats: /gemini/code/FastWAM/checkpoints/fastwam_release/libero_uncond_2cam224_dataset_stats.json
+[info] using task orders [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+[2026-06-26 12:31:30,747][root][INFO] - Running LIBERO evaluation with env_num=1
+Episode 1:   0%|          | 0/405 [00:00<?, ?it/s]Episode 1:   1%|          | 5/405 [00:00<00:08, 46.18it/s]Episode 1:   2%|▏         | 10/405 [00:01<00:57,  6.84it/s]Episode 1:   3%|▎         | 13/405 [00:01<00:48,  8.03it/s]Episode 1:   4%|▍         | 17/405 [00:01<00:39,  9.84it/s]Episode 1:   5%|▌         | 22/405 [00:02<00:31, 12.03it/s]Episode 1:   7%|▋         | 27/405 [00:02<00:27, 13.68it/s]Episode 1:   8%|▊         | 32/405 [00:02<00:25, 14.84it/s]Episode 1:   9%|▉         | 37/405 [00:02<00:23, 15.69it/s]Episode 1:  10%|█         | 42/405 [00:03<00:22, 16.24it/s]Episode 1:  12%|█▏        | 47/405 [00:03<00:21, 16.66it/s]Episode 1:  13%|█▎        | 52/405 [00:03<00:21, 16.57it/s]Episode 1:  14%|█▍        | 56/405 [00:03<00:17, 19.48it/s]Episode 1:  15%|█▍        | 59/405 [00:04<00:20, 17.03it/s]Episode 1:  15%|█▌        | 62/405 [00:04<00:22, 15.41it/s]Episode 1:  17%|█▋        | 67/405 [00:04<00:21, 15.75it/s]Episode 1:  18%|█▊        | 72/405 [00:05<00:20, 15.97it/s]Episode 1:  19%|█▉        | 76/405 [00:05<00:17, 19.10it/s]Episode 1:  20%|█▉        | 79/405 [00:05<00:19, 16.69it/s]Episode 1:  20%|█▉        | 80/405 [00:05<00:21, 14.78it/s]
+Saved rollout MP4 at path evaluate_results/attn_smoke_fix_egl/libero_spatial/videos/2026_06_26-12_29_15--episode=task0_trial0--success=True--task=pick_up_the_black_bowl_between_the_plate_and_the_r.mp4
+Task 0 completed: 1/1 successes
+Time taken: 141.96 seconds
+Exception ignored in: <function MjRenderContext.__del__ at 0x7efa5f80d6c0>
+Traceback (most recent call last):
+  File "/gemini/code/FastWAM/fastwam_env/lib/python3.10/site-packages/robosuite/utils/binding_utils.py", line 199, in __del__
+    self.gl_ctx.free()
+  File "/gemini/code/FastWAM/fastwam_env/lib/python3.10/site-packages/robosuite/renderers/context/egl_context.py", line 149, in free
+    EGL.eglMakeCurrent(EGL_DISPLAY, EGL.EGL_NO_SURFACE, EGL.EGL_NO_SURFACE, EGL.EGL_NO_CONTEXT)
+  File "/gemini/code/FastWAM/fastwam_env/lib/python3.10/site-packages/OpenGL/error.py", line 230, in glCheckError
+    raise self._errorClass(
+OpenGL.raw.EGL._errors.EGLError: EGLError(
+	err = EGL_NOT_INITIALIZED,
+	baseOperation = eglMakeCurrent,
+	cArguments = (
+		<OpenGL._opaque.EGLDisplay_pointer object at 0x7ef7e1330840>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x7efa5fbb5ec0>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x7efa5fbb5ec0>,
+		<OpenGL._opaque.EGLContext_pointer object at 0x7efa5fbb5e40>,
+	),
+	result = 0
+)
+Exception ignored in: <function EGLGLContext.__del__ at 0x7efa5f80d510>
+Traceback (most recent call last):
+  File "/gemini/code/FastWAM/fastwam_env/lib/python3.10/site-packages/robosuite/renderers/context/egl_context.py", line 155, in __del__
+    self.free()
+  File "/gemini/code/FastWAM/fastwam_env/lib/python3.10/site-packages/robosuite/renderers/context/egl_context.py", line 149, in free
+    EGL.eglMakeCurrent(EGL_DISPLAY, EGL.EGL_NO_SURFACE, EGL.EGL_NO_SURFACE, EGL.EGL_NO_CONTEXT)
+  File "/gemini/code/FastWAM/fastwam_env/lib/python3.10/site-packages/OpenGL/error.py", line 230, in glCheckError
+    raise self._errorClass(
+OpenGL.raw.EGL._errors.EGLError: EGLError(
+	err = EGL_NOT_INITIALIZED,
+	baseOperation = eglMakeCurrent,
+	cArguments = (
+		<OpenGL._opaque.EGLDisplay_pointer object at 0x7ef7e1330840>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x7efa5fbb5ec0>,
+		<OpenGL._opaque.EGLSurface_pointer object at 0x7efa5fbb5ec0>,
+		<OpenGL._opaque.EGLContext_pointer object at 0x7efa5fbb5e40>,
+	),
+	result = 0
+)

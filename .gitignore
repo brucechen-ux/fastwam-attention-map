@@ -242,3 +242,34 @@ manifest.json
 wandb/
 onelogger.err
 onelogger.log
+
+# local env
+fastwam_env/
+.venv/
+venv/
+
+# backup files
+*.bak
+*.bak_*
+*.bak_before_*
+*.bak_close_env
+
+# debug / local records
+debug_records/
+
+# model checkpoints
+checkpoints/
+*.ckpt
+*.pth
+*.bin
+*.safetensors
+
+# cache
+__pycache__/
+*.pyc
+.cache/
+wandb/
+
+# evaluation outputs
+evaluate_results/
+*.mp4
